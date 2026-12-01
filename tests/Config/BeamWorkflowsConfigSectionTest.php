@@ -89,3 +89,25 @@ it('covers a host-populated activity_models class-string map and still passes th
     $schema = app(ConfigSectionSchema::class)->for(BeamWorkflowsSection::class);
     expect(app(AcceptanceGate::class)->accepts($config, $schema))->toBeTrue();
 });
+
+it('declares activity_model a nullable class-string, and the gate takes null or a class and refuses anything else', function () {
+    // Ticket 13 folded LOW 2: activity_model was declared `mixed`. ActivityResidency reads it as an Activity model
+    // class-string, with null meaning spatie's own model, so the declaration says exactly that.
+    $type = (new \ReflectionProperty(BeamWorkflowsSection::class, 'activity_model'))->getType();
+
+    expect($type)->toBeInstanceOf(\ReflectionNamedType::class);
+    expect($type->getName())->toBe('string');
+    expect($type->allowsNull())->toBeTrue();
+
+    // The generated schema already read string-or-null under `mixed`; these lock that through the gate.
+    $schema = app(ConfigSectionSchema::class)->for(BeamWorkflowsSection::class);
+    $gate = app(AcceptanceGate::class);
+    $with = fn (mixed $value): array => ['activity_model' => $value] + config('beam.workflows');
+
+    expect($gate->accepts($with(null), $schema))->toBeTrue();
+    expect($gate->accepts($with('App\\Models\\CentralActivity'), $schema))->toBeTrue();
+
+    expect($gate->accepts($with(42), $schema))->toBeFalse();
+    expect($gate->accepts($with(['App\\Models\\CentralActivity']), $schema))->toBeFalse();
+    expect($gate->accepts($with(true), $schema))->toBeFalse();
+});

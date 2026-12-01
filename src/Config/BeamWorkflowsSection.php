@@ -35,7 +35,7 @@ class BeamWorkflowsSection extends ConfigSection
         public array $activity_models,
         #[Title('Default activity model'), Description('A single global override for the Activity model used when no per-subject activity model map entry matches. Null leaves spatie\'s own configured model in place.')]
         #[ConfigKey(ceiling: ConfigTier::Host, effect: ConfigEffect::Deploy)]
-        public mixed $activity_model,
+        public ?string $activity_model,
         #[Title('Run-grouping key'), Description('The properties key a shared run identifier rides on every status entry from one run, so a UI can render that run\'s timeline coherently. activitylog v5 dropped the native batch_uuid column, so the run id lives at properties.<run_id_key>, indexable via a JSON path.')]
         #[ConfigKey(ceiling: ConfigTier::Host, effect: ConfigEffect::Deploy)]
         public string $run_id_key,
